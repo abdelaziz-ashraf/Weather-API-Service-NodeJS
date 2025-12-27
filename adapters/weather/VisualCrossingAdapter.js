@@ -1,4 +1,7 @@
 const BaseAdapter = require('./BaseAdapter');
+const { redisConnectClient } = require('../../config/RedisConnect');
+
+const redisClient = redisConnectClient();
 
 class VisualCrossingAdapter extends BaseAdapter {
     async getWeatherByCity(cityName) {
@@ -11,7 +14,11 @@ class VisualCrossingAdapter extends BaseAdapter {
         }
 
         const data = await response.json();
-        return this.formatWeatherData(cityName, data.currentConditions.temp, data.currentConditions.conditions, 'Visual Crossing');
+        const ApiResponse = this.formatWeatherData(cityName, data.currentConditions.temp, data.currentConditions.conditions, 'Visual Crossing');
+        redisClient.set(`weather:${cityName}-visualCrossing`, JSON.stringify(ApiResponse), {
+            EX: 3600 // Cache for 1 hour
+        });
+        return ApiResponse;
     }
 }
  
